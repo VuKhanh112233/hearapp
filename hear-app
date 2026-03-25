@@ -1,0 +1,54 @@
+import SwiftUI
+import AVFoundation
+
+class AudioManager: ObservableObject {
+    private let engine = AVAudioEngine()
+    
+    func startListening() {
+        let input = engine.inputNode
+        let format = input.outputFormat(forBus: 0)
+        
+        input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
+            // xử lý âm thanh tại đây nếu muốn
+        }
+        
+        let mainMixer = engine.mainMixerNode
+        engine.connect(input, to: mainMixer, format: format)
+        
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.playAndRecord,
+                                                           options: [.allowBluetooth, .defaultToSpeaker])
+            try AVAudioSession.sharedInstance().setActive(true)
+            try engine.start()
+        } catch {
+            print("Lỗi: \(error)")
+        }
+    }
+    
+    func stopListening() {
+        engine.stop()
+        engine.inputNode.removeTap(onBus: 0)
+    }
+}
+
+struct ContentView: View {
+    @StateObject var audio = AudioManager()
+    @State private var isRunning = false
+    
+    var body: some View {
+        VStack(spacing: 20) {
+            Text("App trợ thính")
+                .font(.title)
+            
+            Button(isRunning ? "Dừng" : "Bắt đầu") {
+                if isRunning {
+                    audio.stopListening()
+                } else {
+                    audio.startListening()
+                }
+                isRunning.toggle()
+            }
+            .padding()
+        }
+    }
+}
